@@ -4692,7 +4692,7 @@ export default function AdminDashboard({
                 <div className="mb-6">
                   <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5">
                     <div>
-                      <p className="text-xs font-mono text-gray-400 uppercase tracking-widest mb-1">
+                      <p className="text-xs font-mono text-gray-600 uppercase tracking-widest mb-1">
                         Archdiocesan Monitoring
                       </p>
                       <h1
@@ -4701,7 +4701,7 @@ export default function AdminDashboard({
                       >
                         Reports Board
                       </h1>
-                      <p className="text-gray-500 mt-1">
+                      <p className="text-gray-700 mt-1">
                         {reportView === "sacramental"
                           ? "Monthly sacramental reporting"
                           : "Parish financial liquidation and remittance monitoring"}{" "}
@@ -4747,7 +4747,11 @@ export default function AdminDashboard({
                         </button>
                       ))}
                     </div>
+                    <label htmlFor="admin-report-period" className="sr-only">
+                      Report period
+                    </label>
                     <select
+                      id="admin-report-period"
                       value={reportPeriod}
                       onChange={(e) => setReportPeriod(e.target.value)}
                       className="min-h-11 px-4 rounded-xl text-sm font-semibold"
@@ -4762,7 +4766,7 @@ export default function AdminDashboard({
                       <option>September 2026</option>
                     </select>
                     {reportView === "financial" && (
-                      <p className="text-xs text-gray-400 sm:ml-auto">
+                      <p className="text-xs text-gray-600 sm:ml-auto">
                         Finance Officer: review · Archdiocesan Staff: view only
                         · Chancellor: full access
                       </p>
@@ -4823,7 +4827,7 @@ export default function AdminDashboard({
                                   >
                                     {rep.parishName}
                                   </p>
-                                  <p className="text-xs text-gray-400 font-mono mt-0.5">
+                                  <p className="text-xs text-gray-600 font-mono mt-0.5">
                                     {rep.id}
                                   </p>
                                 </div>
@@ -4875,12 +4879,12 @@ export default function AdminDashboard({
                                   </div>
                                 )}
                                 {rep.submittedDate && (
-                                  <p className="text-xs text-green-600 font-semibold mb-2">
+                                  <p className="text-xs text-green-700 font-semibold mb-2">
                                     ✓ {rep.submittedDate}
                                   </p>
                                 )}
                                 {rep.submittedBy && (
-                                  <p className="text-xs text-gray-400 mb-3 truncate">
+                                  <p className="text-xs text-gray-600 mb-3 truncate">
                                     By: {rep.submittedBy}
                                   </p>
                                 )}
@@ -4934,7 +4938,7 @@ export default function AdminDashboard({
                                     </button>
                                   )}
                                   {colStatus === "returned" && (
-                                    <p className="text-xs text-center text-gray-400 py-1">
+                                    <p className="text-xs text-center text-gray-600 py-1">
                                       Awaiting resubmission
                                     </p>
                                   )}
@@ -4943,7 +4947,7 @@ export default function AdminDashboard({
                             ))}
                             {colReports.length === 0 && (
                               <div className="rounded-xl p-6 text-center bg-white/60">
-                                <p className="text-xs text-gray-400">
+                                <p className="text-xs text-gray-600">
                                   No reports
                                 </p>
                               </div>
@@ -5048,7 +5052,7 @@ export default function AdminDashboard({
                                 >
                                   {report.parishName}
                                 </p>
-                                <p className="text-xs text-gray-400 font-mono mt-0.5">
+                                <p className="text-xs text-gray-600 font-mono mt-0.5">
                                   {report.id}
                                 </p>
                                 <div className="text-xs text-gray-500 mt-3 space-y-1">
@@ -5099,7 +5103,7 @@ export default function AdminDashboard({
                                   </p>
                                 )}
                                 {report.submittedBy && (
-                                  <p className="text-xs text-gray-400 mt-1 truncate">
+                                  <p className="text-xs text-gray-600 mt-1 truncate">
                                     By: {report.submittedBy}
                                   </p>
                                 )}
@@ -5159,7 +5163,7 @@ export default function AdminDashboard({
                                     </button>
                                   )}
                                   {colStatus === "returned" && (
-                                    <p className="text-xs text-center text-gray-400 py-1">
+                                    <p className="text-xs text-center text-gray-600 py-1">
                                       Awaiting corrected submission
                                     </p>
                                   )}
@@ -5168,7 +5172,7 @@ export default function AdminDashboard({
                             ))}
                             {colReports.length === 0 && (
                               <div className="rounded-xl p-6 text-center bg-white/60">
-                                <p className="text-xs text-gray-400">
+                                <p className="text-xs text-gray-600">
                                   No financial reports for this period
                                 </p>
                               </div>
@@ -5965,54 +5969,70 @@ export default function AdminDashboard({
                       border: "1.5px solid #DDD0C4",
                     }}
                   >
-                    <h3
+                    <h2
                       className="font-black text-gray-800 text-lg mb-5"
                       style={{ fontFamily: "Fraunces" }}
                     >
                       {section.title}
-                    </h3>
+                    </h2>
                     <div className="space-y-4">
-                      {section.items.map((item) => (
-                        <div
-                          key={item.l}
-                          className="flex items-center justify-between gap-4"
-                        >
-                          <p className="text-sm text-gray-700 flex-1">
-                            {item.l}
-                          </p>
-                          {item.t === "toggle" ? (
-                            <button
-                              className="w-11 h-6 rounded-full relative flex-shrink-0 transition-colors"
-                              style={{
-                                background: item.v ? "#7B1C1C" : "#DDD0C4",
-                              }}
-                            >
-                              <div
-                                className={`absolute top-0.5 w-5 h-5 bg-white rounded-full shadow transition-all ${
-                                  item.v ? "left-5" : "left-0.5"
-                                }`}
+                      {section.items.map((item) => {
+                        const controlId = `admin-setting-${section.title.toLowerCase().replace(/\W+/g, "-")}-${item.l.toLowerCase().replace(/\W+/g, "-")}`
+                        return (
+                          <div
+                            key={item.l}
+                            className="flex items-center justify-between gap-4"
+                          >
+                            {item.t === "toggle" ? (
+                              <span className="text-sm text-gray-700 flex-1">
+                                {item.l}
+                              </span>
+                            ) : (
+                              <label
+                                className="text-sm text-gray-700 flex-1"
+                                htmlFor={controlId}
+                              >
+                                {item.l}
+                              </label>
+                            )}
+                            {item.t === "toggle" ? (
+                              <button
+                                aria-label={item.l}
+                                aria-pressed={item.v}
+                                className="w-11 h-6 rounded-full relative flex-shrink-0 transition-colors"
+                                style={{
+                                  background: item.v ? "#7B1C1C" : "#DDD0C4",
+                                }}
+                              >
+                                <div
+                                  className={`absolute top-0.5 w-5 h-5 bg-white rounded-full shadow transition-all ${
+                                    item.v ? "left-5" : "left-0.5"
+                                  }`}
+                                />
+                              </button>
+                            ) : item.t === "select" ? (
+                              <select
+                                id={controlId}
+                                className="text-xs px-3 py-1.5 rounded-lg border"
+                                style={{
+                                  borderColor: "#DDD0C4",
+                                  background: "#EDE8DF",
+                                }}
+                              >
+                                <option>{item.v}</option>
+                              </select>
+                            ) : (
+                              <input
+                                id={controlId}
+                                type="number"
+                                defaultValue={String(item.v)}
+                                className="w-16 text-xs px-2 py-1.5 rounded-lg border text-center"
+                                style={{ borderColor: "#DDD0C4" }}
                               />
-                            </button>
-                          ) : item.t === "select" ? (
-                            <select
-                              className="text-xs px-3 py-1.5 rounded-lg border"
-                              style={{
-                                borderColor: "#DDD0C4",
-                                background: "#EDE8DF",
-                              }}
-                            >
-                              <option>{item.v}</option>
-                            </select>
-                          ) : (
-                            <input
-                              type="number"
-                              defaultValue={String(item.v)}
-                              className="w-16 text-xs px-2 py-1.5 rounded-lg border text-center"
-                              style={{ borderColor: "#DDD0C4" }}
-                            />
-                          )}
-                        </div>
-                      ))}
+                            )}
+                          </div>
+                        )
+                      })}
                     </div>
                   </div>
                 ))}
