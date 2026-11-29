@@ -45,7 +45,7 @@ function isOneOf<T extends string>(
 }
 
 function getAuditTarget(): AuditTarget | null {
-  if (!import.meta.env.DEV) return null
+  if (!import.meta.env.DEV && !__VERCEL_PREVIEW__) return null
 
   const audit = new URLSearchParams(window.location.search).get("audit")
   if (!audit) return null
