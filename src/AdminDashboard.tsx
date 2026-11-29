@@ -3283,8 +3283,14 @@ const StatisticsPage = ({
 }
 
 // ─── MAIN DASHBOARD ───────────────────────────────────────────────────────────
-export default function AdminDashboard({ onLogout }: { onLogout(): void }) {
-  const [tab, setTab] = useState<AdminTab>("overview")
+export default function AdminDashboard({
+  onLogout,
+  initialTab = "overview",
+}: {
+  onLogout(): void
+  initialTab?: AdminTab
+}) {
+  const [tab, setTab] = useState<AdminTab>(initialTab)
   const [parishPanel, setParishPanel] = useState<Parish | null>(null)
   const [parishSearch, setParishSearch] = useState("")
   const [parishFilter, setParishFilter] = useState<ReportStatus | "all">("all")

@@ -15,6 +15,64 @@ type AccountType = "parishioner" | "staff" | "admin"
 type AppScreen = "select" | "login" | "signup" | "parishioner" | "staff" | "admin"
 type ParishionerTab = "home" | "profile" | "records" | "services" | "requests" | "tracking" | "notifications" | "history" | "settings"
 type StaffTab = "home" | "parishioners" | "schedule" | "requests" | "records" | "donations" | "notifications" | "reports" | "settings"
+type AuditTarget =
+  | { screen: "select"; accountType: AccountType }
+  | { screen: "login"; accountType: AccountType }
+  | { screen: "signup"; accountType: AccountType }
+  | { screen: "parishioner"; accountType: "parishioner"; tab: ParishionerTab }
+  | { screen: "staff"; accountType: "staff"; tab: StaffTab }
+  | { screen: "admin"; accountType: "admin"; tab: AdminTab }
+type AdminTab = "overview" | "parishes" | "reports" | "statistics" | "records" | "users" | "notifications" | "settings"
+
+const parishionerAuditTabs: readonly ParishionerTab[] = [
+  "home", "profile", "records", "services", "requests", "tracking",
+  "notifications", "history", "settings",
+]
+const staffAuditTabs: readonly StaffTab[] = [
+  "home", "parishioners", "schedule", "requests", "records", "donations",
+  "notifications", "reports", "settings",
+]
+const adminAuditTabs: readonly AdminTab[] = [
+  "overview", "parishes", "reports", "statistics", "records", "users",
+  "notifications", "settings",
+]
+
+function isOneOf<T extends string>(
+  value: string | undefined,
+  options: readonly T[],
+): value is T {
+  return options.some((option) => option === value)
+}
+
+function getAuditTarget(): AuditTarget | null {
+  if (!import.meta.env.DEV) return null
+
+  const audit = new URLSearchParams(window.location.search).get("audit")
+  if (!audit) return null
+  if (audit === "select") return { screen: "select", accountType: "parishioner" }
+  if (audit === "signup") return { screen: "signup", accountType: "parishioner" }
+
+  const [screen, value, extra] = audit.split(":")
+  if (extra !== undefined) {
+    console.warn(`Unknown Lighthouse audit view: ${audit}`)
+    return null
+  }
+  if (screen === "login" && isOneOf(value, ["parishioner", "staff", "admin"])) {
+    return { screen, accountType: value }
+  }
+  if (screen === "parishioner" && isOneOf(value, parishionerAuditTabs)) {
+    return { screen, accountType: "parishioner", tab: value }
+  }
+  if (screen === "staff" && isOneOf(value, staffAuditTabs)) {
+    return { screen, accountType: "staff", tab: value }
+  }
+  if (screen === "admin" && isOneOf(value, adminAuditTabs)) {
+    return { screen, accountType: "admin", tab: value }
+  }
+
+  console.warn(`Unknown Lighthouse audit view: ${audit}`)
+  return null
+}
 type ParishionerSortKey =
   | "id"
   | "name"
@@ -4110,8 +4168,14 @@ const AskAcross = ({
 }
 
 // ===================== PARISHIONER DASHBOARD =====================
-const ParishionerDashboard = ({ onLogout }: { onLogout: () => void }) => {
-  const [tab, setTab] = useState<ParishionerTab>("home")
+const ParishionerDashboard = ({
+  onLogout,
+  initialTab = "home",
+}: {
+  onLogout: () => void
+  initialTab?: ParishionerTab
+}) => {
+  const [tab, setTab] = useState<ParishionerTab>(initialTab)
   const [requests, setRequests] = useState<ServiceRequest[]>(initialRequests)
   const [selectedService, setSelectedService] = useState<ServiceOption | null>(
     null,
@@ -6251,12 +6315,14 @@ const StaffDashboard = ({
   onLogout,
   currentPassword,
   onPasswordChange,
+  initialTab = "home",
 }: {
   onLogout: () => void
   currentPassword: string
   onPasswordChange: (password: string) => void
+  initialTab?: StaffTab
 }) => {
-  const [tab, setTab] = useState<StaffTab>("home")
+  const [tab, setTab] = useState<StaffTab>(initialTab)
   const [requests, setRequests] = useState(staffRequests)
   const [filterStatus, setFilterStatus] = useState<RequestStatus | "all">("all")
   const [searchQuery, setSearchQuery] = useState("")
@@ -10135,8 +10201,11 @@ const StaffDashboard = ({
 
 // ===================== MAIN APP =====================
 export default function App() {
-  const [screen, setScreen] = useState<AppScreen>("select")
-  const [accountType, setAccountType] = useState<AccountType>("parishioner")
+  const auditTarget = getAuditTarget()
+  const [screen, setScreen] = useState<AppScreen>(auditTarget?.screen ?? "select")
+  const [accountType, setAccountType] = useState<AccountType>(
+    auditTarget?.accountType ?? "parishioner",
+  )
   const [demoAccounts, setDemoAccounts] = useState(DEMO_ACCOUNTS)
 
   const handleSelectAccount = (type: AccountType) => {
@@ -10175,11 +10244,19 @@ export default function App() {
         />
       )}
       {screen === "parishioner" && (
-        <ParishionerDashboard onLogout={handleLogout} />
+        <ParishionerDashboard
+          onLogout={handleLogout}
+          initialTab={
+            auditTarget?.screen === "parishioner" ? auditTarget.tab : undefined
+          }
+        />
       )}
       {screen === "staff" && (
         <StaffDashboard
           onLogout={handleLogout}
+          initialTab={
+            auditTarget?.screen === "staff" ? auditTarget.tab : undefined
+          }
           currentPassword={demoAccounts.staff.password}
           onPasswordChange={(password) =>
             setDemoAccounts((current) => ({
@@ -10200,7 +10277,12 @@ export default function App() {
             </div>
           }
         >
-          <AdminDashboard onLogout={handleLogout} />
+          <AdminDashboard
+            onLogout={handleLogout}
+            initialTab={
+              auditTarget?.screen === "admin" ? auditTarget.tab : undefined
+            }
+          />
         </Suspense>
       )}
     </div>
