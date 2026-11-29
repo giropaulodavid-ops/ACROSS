@@ -2546,7 +2546,7 @@ const LoginScreen = ({
   }
 
   return (
-    <div
+    <main
       className="min-h-screen flex"
       style={{
         background:
@@ -2605,8 +2605,9 @@ const LoginScreen = ({
       <div className="flex-1 flex items-center justify-center p-6">
         <div className="w-full max-w-md animate-scale-in">
           <button
+            type="button"
             onClick={onBack}
-            className="flex items-center gap-2 text-white/50 hover:text-white/80 text-sm mb-8 transition-colors"
+            className="flex min-h-12 items-center gap-2 px-2 text-white/50 hover:text-white/80 text-sm mb-8 transition-colors"
           >
             <Icon name="chevronRight" size={14} className="rotate-180" /> Back
             to account selection
@@ -2636,15 +2637,19 @@ const LoginScreen = ({
 
             <div className="space-y-4">
               <div>
-                <label className="block text-white/70 text-xs font-semibold uppercase tracking-wider mb-1.5">
+                <label
+                  htmlFor="login-username"
+                  className="block text-white/70 text-xs font-semibold uppercase tracking-wider mb-1.5"
+                >
                   Username
                 </label>
                 <input
+                  id="login-username"
                   type="text"
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
                   placeholder="Enter your username"
-                  className="w-full px-4 py-3 rounded-xl text-white placeholder:text-white/30 text-sm transition-all"
+                  className="w-full min-h-12 px-4 py-3 rounded-xl text-white placeholder:text-white/30 text-sm transition-all"
                   style={{
                     background: "rgba(255,255,255,0.08)",
                     border: "1px solid rgba(255,255,255,0.15)",
@@ -2653,16 +2658,20 @@ const LoginScreen = ({
                 />
               </div>
               <div>
-                <label className="block text-white/70 text-xs font-semibold uppercase tracking-wider mb-1.5">
+                <label
+                  htmlFor="login-password"
+                  className="block text-white/70 text-xs font-semibold uppercase tracking-wider mb-1.5"
+                >
                   Password
                 </label>
                 <div className="relative">
                   <input
+                    id="login-password"
                     type={showPass ? "text" : "password"}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="••••••••"
-                    className="w-full px-4 py-3 rounded-xl text-white placeholder:text-white/30 text-sm pr-12 transition-all"
+                    className="w-full min-h-12 px-4 py-3 rounded-xl text-white placeholder:text-white/30 text-sm pr-12 transition-all"
                     style={{
                       background: "rgba(255,255,255,0.08)",
                       border: "1px solid rgba(255,255,255,0.15)",
@@ -2670,8 +2679,11 @@ const LoginScreen = ({
                     onKeyDown={(e) => e.key === "Enter" && handleLogin()}
                   />
                   <button
+                    type="button"
                     onClick={() => setShowPass(!showPass)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-white/40 hover:text-white/70 transition-colors"
+                    aria-label={showPass ? "Hide password" : "Show password"}
+                    aria-pressed={showPass}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 flex h-12 w-12 items-center justify-center text-white/40 hover:text-white/70 transition-colors"
                   >
                     <Icon name="eye" size={16} />
                   </button>
@@ -2691,9 +2703,10 @@ const LoginScreen = ({
               )}
 
               <button
+                type="button"
                 onClick={handleLogin}
                 disabled={loading}
-                className="w-full py-3 rounded-xl font-semibold text-sm transition-all btn-primary mt-2"
+                className="w-full min-h-12 py-3 rounded-xl font-semibold text-sm transition-all btn-primary mt-2"
                 style={{ opacity: loading ? 0.8 : 1 }}
               >
                 {loading ? (
@@ -2715,8 +2728,9 @@ const LoginScreen = ({
                 <p className="text-white/40 text-sm">
                   Don't have an account?{" "}
                   <button
+                    type="button"
                     onClick={onSignup}
-                    className="font-semibold transition-colors hover:text-yellow-200"
+                    className="inline-flex min-h-12 items-center px-2 font-semibold transition-colors hover:text-yellow-200"
                     style={{ color: "#D4AF37" }}
                   >
                     Register as Parishioner
@@ -2727,7 +2741,7 @@ const LoginScreen = ({
           </div>
         </div>
       </div>
-    </div>
+    </main>
   )
 }
 
@@ -4203,6 +4217,7 @@ const ParishionerDashboard = ({
     { key: "records", label: "My Records", icon: "book" },
     { key: "services", label: "Services", icon: "church" },
     { key: "requests", label: "My Requests", icon: "clipboard" },
+    { key: "history", label: "Transaction History", icon: "history" },
     { key: "settings", label: "Settings", icon: "settings" },
   ]
 
