@@ -1,11 +1,27 @@
-import { useState, useEffect, useRef } from "react"
-import AdminDashboard, { DiocesanSeal } from "./AdminDashboard"
+import {
+  lazy,
+  Suspense,
+  useState,
+  useEffect,
+  useRef,
+  type ReactNode,
+} from "react"
+import DiocesanSeal from "./DiocesanSeal"
+
+const AdminDashboard = lazy(() => import("./AdminDashboard"))
 
 // ===================== TYPES =====================
 type AccountType = "parishioner" | "staff" | "admin"
 type AppScreen = "select" | "login" | "signup" | "parishioner" | "staff" | "admin"
 type ParishionerTab = "home" | "profile" | "records" | "services" | "requests" | "tracking" | "notifications" | "history" | "settings"
 type StaffTab = "home" | "parishioners" | "schedule" | "requests" | "records" | "donations" | "notifications" | "reports" | "settings"
+type ParishionerSortKey =
+  | "id"
+  | "name"
+  | "barangay"
+  | "registered"
+  | "records"
+  | "status"
 type RequestStatus = "pending" | "for-review" | "approved" | "completed" | "returned"
 type ServiceType = "baptism" | "matrimony" | "confirmation" | "burial"
 
@@ -201,11 +217,11 @@ const initialRequests: ServiceRequest[] = [
   },
 ]
 
-const staffRequests: ServiceRequest & {
+const staffRequests: (ServiceRequest & {
   parishionerEmail?: string
   contactNo?: string
   reviewer?: string
-}[] = [
+})[] = [
   {
     id: "ACROSS-2026-00521",
     type: "baptism",
@@ -1523,7 +1539,7 @@ const AccountSelectScreen = ({
 }) => {
   const [hovered, setHovered] = useState<AccountType | null>(null)
   return (
-    <div
+    <main
       className="min-h-screen flex flex-col"
       style={{
         background:
@@ -1628,12 +1644,12 @@ const AccountSelectScreen = ({
                 >
                   <Icon name={item.icon} size={25} />
                 </div>
-                <h3
+                <h2
                   className="text-white font-semibold text-lg mb-2"
                   style={{ fontFamily: "Lora" }}
                 >
                   {item.label}
-                </h3>
+                </h2>
                 <p className="text-white/50 text-sm leading-relaxed">
                   {item.tagline}
                 </p>
@@ -1656,11 +1672,135 @@ const AccountSelectScreen = ({
       <p className="flex-shrink-0 text-center text-white/30 text-xs pb-6 font-mono animate-fade-in stagger-3">
         © 2026 Archdiocese of Caceres · Naga City, Camarines Sur · v2.1.0
       </p>
-    </div>
+    </main>
   )
 }
 
 // ===================== SIGNUP SCREEN =====================
+type RegistrationTextFieldProps = {
+  label: string
+  id: string
+  type?: string
+  value: string
+  onChange: (value: string) => void
+  error?: string
+  placeholder?: string
+  optional?: boolean
+  autoComplete?: string
+}
+
+const RegistrationTextField = ({
+  label,
+  id,
+  type = "text",
+  value,
+  onChange,
+  error,
+  placeholder = "",
+  optional = false,
+  autoComplete,
+}: RegistrationTextFieldProps) => (
+  <div>
+    <label
+      htmlFor={id}
+      className="block text-white/80 text-xs font-semibold uppercase tracking-wider mb-1.5"
+    >
+      {label}
+      {optional && (
+        <span className="ml-1 normal-case font-normal text-white/30">
+          (optional)
+        </span>
+      )}
+    </label>
+    <input
+      id={id}
+      type={type}
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+      placeholder={placeholder}
+      autoComplete={autoComplete}
+      aria-invalid={Boolean(error)}
+      aria-describedby={error ? `${id}-error` : undefined}
+      className="registration-field w-full px-4 py-3 rounded-xl text-white placeholder:text-white/50 text-sm transition-all"
+      style={{
+        background: "rgba(255,255,255,0.1)",
+        border: `1.5px solid ${error ? "#EF4444" : "rgba(255,255,255,0.28)"}`,
+        colorScheme: type === "date" ? "dark" : undefined,
+      }}
+    />
+    {error && (
+      <p
+        id={`${id}-error`}
+        aria-live="polite"
+        className="text-red-400 text-xs mt-1"
+      >
+        {error}
+      </p>
+    )}
+  </div>
+)
+
+type RegistrationSelectFieldProps = {
+  label: string
+  id: string
+  value: string
+  onChange: (value: string) => void
+  error?: string
+  options: string[]
+}
+
+const RegistrationSelectField = ({
+  label,
+  id,
+  value,
+  onChange,
+  error,
+  options,
+}: RegistrationSelectFieldProps) => (
+  <div>
+    <label
+      htmlFor={id}
+      className="block text-white/80 text-xs font-semibold uppercase tracking-wider mb-1.5"
+    >
+      {label}
+    </label>
+    <select
+      id={id}
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+      aria-invalid={Boolean(error)}
+      aria-describedby={error ? `${id}-error` : undefined}
+      className="registration-field w-full px-4 py-3 rounded-xl text-sm transition-all"
+      style={{
+        background: "rgba(255,255,255,0.08)",
+        color: value ? "white" : "rgba(255,255,255,0.3)",
+        border: `1.5px solid ${error ? "#EF4444" : "rgba(255,255,255,0.15)"}`,
+        colorScheme: "dark",
+      }}
+    >
+      <option value="">— Select —</option>
+      {options.map((option) => (
+        <option
+          key={option}
+          value={option}
+          style={{ background: "#2D0A0A", color: "white" }}
+        >
+          {option}
+        </option>
+      ))}
+    </select>
+    {error && (
+      <p
+        id={`${id}-error`}
+        aria-live="polite"
+        className="text-red-400 text-xs mt-1"
+      >
+        {error}
+      </p>
+    )}
+  </div>
+)
+
 const SignupScreen = ({
   onBack,
   onSuccess,
@@ -1753,92 +1893,6 @@ const SignupScreen = ({
   }
 
   const labels = ["Personal Info", "Parish & Address", "Account Setup", "Done"]
-  const F = ({
-    label,
-    id,
-    type = "text",
-    value,
-    onChange,
-    error,
-    placeholder = "",
-    optional = false,
-  }: {
-    label: string
-    id: string
-    type?: string
-    value: string
-    onChange: (v: string) => void
-    error?: string
-    placeholder?: string
-    optional?: boolean
-  }) => (
-    <div>
-      <label className="block text-white/70 text-xs font-semibold uppercase tracking-wider mb-1.5">
-        {label}
-        {optional && (
-          <span className="ml-1 normal-case font-normal text-white/30">
-            (optional)
-          </span>
-        )}
-      </label>
-      <input
-        type={type}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        placeholder={placeholder}
-        className="w-full px-4 py-3 rounded-xl text-white placeholder:text-white/30 text-sm transition-all"
-        style={{
-          background: "rgba(255,255,255,0.08)",
-          border: `1.5px solid ${error ? "#EF4444" : "rgba(255,255,255,0.15)"}`,
-        }}
-      />
-      {error && <p className="text-red-400 text-xs mt-1">{error}</p>}
-    </div>
-  )
-  const Sel = ({
-    label,
-    id,
-    value,
-    onChange,
-    error,
-    options,
-  }: {
-    label: string
-    id: string
-    value: string
-    onChange: (v: string) => void
-    error?: string
-    options: string[]
-  }) => (
-    <div>
-      <label className="block text-white/70 text-xs font-semibold uppercase tracking-wider mb-1.5">
-        {label}
-      </label>
-      <select
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        className="w-full px-4 py-3 rounded-xl text-sm transition-all"
-        style={{
-          background: "rgba(255,255,255,0.08)",
-          color: value ? "white" : "rgba(255,255,255,0.3)",
-          border: `1.5px solid ${error ? "#EF4444" : "rgba(255,255,255,0.15)"}`,
-        }}
-      >
-        <option value="">— Select —</option>
-        {options.map((o) => (
-          <option
-            key={o}
-            value={o}
-            style={{ background: "#2D0A0A", color: "white" }}
-          >
-            {o}
-          </option>
-        ))}
-      </select>
-      {error && <p className="text-red-400 text-xs mt-1">{error}</p>}
-    </div>
-  )
-
   return (
     <div
       className="min-h-screen flex"
@@ -1963,38 +2017,42 @@ const SignupScreen = ({
                   </p>
                 </div>
                 <div className="grid grid-cols-2 gap-4">
-                  <F
+                  <RegistrationTextField
                     label="First Name"
                     id="fn"
                     value={form.firstName}
                     onChange={(v) => set("firstName", v)}
                     error={errors.firstName}
+                    autoComplete="given-name"
                   />
-                  <F
+                  <RegistrationTextField
                     label="Last Name"
                     id="ln"
                     value={form.lastName}
                     onChange={(v) => set("lastName", v)}
                     error={errors.lastName}
+                    autoComplete="family-name"
                   />
                 </div>
-                <F
+                <RegistrationTextField
                   label="Middle Name"
                   id="mn"
                   value={form.middleName}
                   onChange={(v) => set("middleName", v)}
                   optional
+                  autoComplete="additional-name"
                 />
-                <F
+                <RegistrationTextField
                   label="Date of Birth"
                   id="dob"
                   type="date"
                   value={form.dob}
                   onChange={(v) => set("dob", v)}
                   error={errors.dob}
+                  autoComplete="bday"
                 />
                 <div className="grid grid-cols-2 gap-4">
-                  <Sel
+                  <RegistrationSelectField
                     label="Gender"
                     id="gender"
                     value={form.gender}
@@ -2002,7 +2060,7 @@ const SignupScreen = ({
                     error={errors.gender}
                     options={["Male", "Female"]}
                   />
-                  <Sel
+                  <RegistrationSelectField
                     label="Civil Status"
                     id="civil"
                     value={form.civilStatus}
@@ -2011,7 +2069,7 @@ const SignupScreen = ({
                     options={["Single", "Married", "Widowed", "Separated"]}
                   />
                 </div>
-                <F
+                <RegistrationTextField
                   label="Email Address"
                   id="email"
                   type="email"
@@ -2019,14 +2077,17 @@ const SignupScreen = ({
                   onChange={(v) => set("email", v)}
                   error={errors.email}
                   placeholder="you@email.com"
+                  autoComplete="email"
                 />
-                <F
+                <RegistrationTextField
                   label="Mobile Number"
                   id="phone"
+                  type="tel"
                   value={form.phone}
                   onChange={(v) => set("phone", v)}
                   error={errors.phone}
                   placeholder="+63 9XX XXX XXXX"
+                  autoComplete="tel"
                 />
               </div>
             )}
@@ -2045,7 +2106,7 @@ const SignupScreen = ({
                     Step 2 of 3 — Your parish affiliation and home address
                   </p>
                 </div>
-                <Sel
+                <RegistrationSelectField
                   label="Registered Parish"
                   id="parish"
                   value={form.parish}
@@ -2064,27 +2125,30 @@ const SignupScreen = ({
                   ✦ Your parish assignment will be verified by archdiocesan
                   staff. You will be notified once approved.
                 </div>
-                <F
+                <RegistrationTextField
                   label="Home Address (Street, Lot, Blk)"
                   id="address"
                   value={form.address}
                   onChange={(v) => set("address", v)}
                   error={errors.address}
                   placeholder="e.g. Blk 4 Lot 12, Peñafrancia Ave."
+                  autoComplete="street-address"
                 />
                 <div className="grid grid-cols-2 gap-4">
-                  <F
+                  <RegistrationTextField
                     label="Barangay"
                     id="brgy"
                     value={form.barangay}
                     onChange={(v) => set("barangay", v)}
                     error={errors.barangay}
+                    autoComplete="address-level3"
                   />
-                  <F
+                  <RegistrationTextField
                     label="City / Municipality"
                     id="muni"
                     value={form.municipality}
                     onChange={(v) => set("municipality", v)}
+                    autoComplete="address-level2"
                   />
                 </div>
                 {/* Document upload simulation */}
@@ -2156,16 +2220,17 @@ const SignupScreen = ({
                     Step 3 of 3 — Choose your login credentials
                   </p>
                 </div>
-                <F
+                <RegistrationTextField
                   label="Username"
                   id="uname"
                   value={form.username}
                   onChange={(v) => set("username", v.replace(/\s/g, ""))}
                   error={errors.username}
                   placeholder="e.g. juan.delacruz"
+                  autoComplete="username"
                 />
                 <div className="grid grid-cols-2 gap-4">
-                  <F
+                  <RegistrationTextField
                     label="Password"
                     id="pw"
                     type="password"
@@ -2173,8 +2238,9 @@ const SignupScreen = ({
                     onChange={(v) => set("password", v)}
                     error={errors.password}
                     placeholder="Min 6 characters"
+                    autoComplete="new-password"
                   />
-                  <F
+                  <RegistrationTextField
                     label="Confirm Password"
                     id="cpw"
                     type="password"
@@ -2182,6 +2248,7 @@ const SignupScreen = ({
                     onChange={(v) => set("confirmPassword", v)}
                     error={errors.confirmPassword}
                     placeholder="Repeat password"
+                    autoComplete="new-password"
                   />
                 </div>
                 {/* Password strength */}
@@ -2385,11 +2452,13 @@ const SignupScreen = ({
 // ===================== LOGIN SCREEN =====================
 const LoginScreen = ({
   accountType,
+  credentials,
   onLogin,
   onBack,
   onSignup,
 }: {
   accountType: AccountType
+  credentials: Record<AccountType, { username: string; password: string }>
   onLogin: () => void
   onBack: () => void
   onSignup: () => void
@@ -2408,7 +2477,7 @@ const LoginScreen = ({
 
   const handleLogin = async () => {
     setError("")
-    const expected = DEMO_ACCOUNTS[accountType]
+    const expected = credentials[accountType]
     if (username === expected.username && password === expected.password) {
       setLoading(true)
       await new Promise((r) => setTimeout(r, 1200))
@@ -6126,8 +6195,67 @@ const StaffReviewModal = ({
   )
 }
 
+const StaffActionModal = ({
+  title,
+  onClose,
+  children,
+  maxWidth = "max-w-xl",
+}: {
+  title: string
+  onClose: () => void
+  children: ReactNode
+  maxWidth?: string
+}) => (
+  <div className="fixed inset-0 z-50 flex items-center justify-center p-4 modal-backdrop">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="staff-action-modal-title"
+      className={`w-full ${maxWidth} bg-white rounded-2xl shadow-2xl animate-scale-in overflow-hidden max-h-[90vh] flex flex-col`}
+    >
+      <div
+        className="flex items-center justify-between px-6 py-4 border-b flex-shrink-0"
+        style={{ background: "linear-gradient(135deg, #7B1C1C, #9B2C2C)" }}
+      >
+        <h2
+          id="staff-action-modal-title"
+          className="text-white font-semibold text-lg"
+          style={{ fontFamily: "Lora" }}
+        >
+          {title}
+        </h2>
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Close dialog"
+          className="text-white/70 hover:text-white transition-colors"
+        >
+          <Icon name="x" size={20} />
+        </button>
+      </div>
+      <div className="p-6 overflow-y-auto">{children}</div>
+    </div>
+  </div>
+)
+
 // ===================== STAFF DASHBOARD =====================
-const StaffDashboard = ({ onLogout }: { onLogout: () => void }) => {
+type StaffParishRecord = {
+  type: string
+  name: string
+  date: string
+  officiant: string
+  reg: string
+}
+
+const StaffDashboard = ({
+  onLogout,
+  currentPassword,
+  onPasswordChange,
+}: {
+  onLogout: () => void
+  currentPassword: string
+  onPasswordChange: (password: string) => void
+}) => {
   const [tab, setTab] = useState<StaffTab>("home")
   const [requests, setRequests] = useState(staffRequests)
   const [filterStatus, setFilterStatus] = useState<RequestStatus | "all">("all")
@@ -6165,6 +6293,11 @@ const StaffDashboard = ({ onLogout }: { onLogout: () => void }) => {
     notes: "",
   })
   const [parishSearch, setParishSearch] = useState("")
+  const [barangayFilter, setBarangayFilter] = useState("all")
+  const [parishionerSort, setParishionerSort] = useState<{
+    key: ParishionerSortKey
+    direction: "asc" | "desc"
+  }>({ key: "id", direction: "asc" })
   const [donations, setDonations] = useState<DonationRecord[]>(initialDonations)
   const [selectedYear, setSelectedYear] = useState<string>("2026")
   const [selectedMonth, setSelectedMonth] = useState<string>("2026-10")
@@ -6177,6 +6310,72 @@ const StaffDashboard = ({ onLogout }: { onLogout: () => void }) => {
     null,
   )
   const [donationToast, setDonationToast] = useState<string | null>(null)
+  const [parishioners, setParishioners] = useState(parishionerDirectory)
+  const [selectedParishioner, setSelectedParishioner] =
+    useState<(typeof parishionerDirectory)[number] | null>(null)
+  const [isRegisteringParishioner, setIsRegisteringParishioner] =
+    useState(false)
+  const [newParishioner, setNewParishioner] = useState({
+    name: "",
+    barangay: "",
+  })
+  const [parishionerFormError, setParishionerFormError] = useState("")
+  const [viewingRequest, setViewingRequest] =
+    useState<(typeof staffRequests)[number] | null>(null)
+  const [scheduleMonth, setScheduleMonth] = useState(new Date(2026, 8, 1))
+  const [staffRecords, setStaffRecords] = useState<StaffParishRecord[]>([
+    {
+      type: "💧 Baptism",
+      name: "Sofia Marie Gonzales",
+      date: "Nov 22, 2026",
+      officiant: "Fr. Eduardo Santos",
+      reg: "B-2026-087",
+    },
+    {
+      type: "💍 Matrimony",
+      name: "Roberto V. & Carmen D.",
+      date: "Nov 20, 2026",
+      officiant: "Fr. Eduardo Santos",
+      reg: "M-2026-014",
+    },
+    {
+      type: "⛪ Burial",
+      name: "Rodrigo S. Mendoza",
+      date: "Nov 19, 2026",
+      officiant: "Fr. Eduardo Santos",
+      reg: "BUR-2026-023",
+    },
+    {
+      type: "💧 Baptism",
+      name: "Lucas Miguel Reyes",
+      date: "Dec 7, 2026",
+      officiant: "Fr. Eduardo Santos",
+      reg: "B-2026-088 (sched)",
+    },
+  ])
+  const [isAddingRecord, setIsAddingRecord] = useState(false)
+  const [newRecord, setNewRecord] = useState({
+    type: "Baptism",
+    name: "",
+    date: "",
+    officiant: "",
+  })
+  const [recordFormError, setRecordFormError] = useState("")
+  const [viewingReport, setViewingReport] = useState<StaffReport | null>(null)
+  const [notificationPreferences, setNotificationPreferences] = useState([
+    { label: "New service request alerts", enabled: true },
+    { label: "Upcoming parish event reminders", enabled: true },
+    { label: "Archdiocesan report deadline alerts", enabled: true },
+    { label: "Daily activity summary by email", enabled: false },
+  ])
+  const [isChangingPassword, setIsChangingPassword] = useState(false)
+  const [passwordUpdated, setPasswordUpdated] = useState(false)
+  const [passwordForm, setPasswordForm] = useState({
+    current: "",
+    next: "",
+    confirm: "",
+  })
+  const [passwordFormError, setPasswordFormError] = useState("")
   const [newDonationForm, setNewDonationForm] = useState({
     donorName: "",
     contactInfo: "",
@@ -6198,6 +6397,154 @@ const StaffDashboard = ({ onLogout }: { onLogout: () => void }) => {
   const filteredReports = reports.filter(
     (report) => reportCategory === "all" || report.category === reportCategory,
   )
+  const filteredParishioners = parishioners
+    .filter((parishioner) => {
+      const query = parishSearch.trim().toLowerCase()
+      const matchesSearch =
+        !query ||
+        parishioner.name.toLowerCase().includes(query) ||
+        parishioner.barangay.toLowerCase().includes(query)
+      const matchesBarangay =
+        barangayFilter === "all" || parishioner.barangay === barangayFilter
+      return matchesSearch && matchesBarangay
+    })
+    .sort((left, right) => {
+      let comparison: number
+      if (parishionerSort.key === "records") {
+        comparison = left.records - right.records
+      } else if (parishionerSort.key === "registered") {
+        const monthOrder = [
+          "Jan",
+          "Feb",
+          "Mar",
+          "Apr",
+          "May",
+          "Jun",
+          "Jul",
+          "Aug",
+          "Sep",
+          "Oct",
+          "Nov",
+          "Dec",
+        ]
+        const toMonthIndex = (value: string) => {
+          const [month, year] = value.split(" ")
+          return Number(year) * 12 + monthOrder.indexOf(month)
+        }
+        comparison = toMonthIndex(left.registered) - toMonthIndex(right.registered)
+      } else {
+        comparison = String(left[parishionerSort.key]).localeCompare(
+          String(right[parishionerSort.key]),
+          undefined,
+          { numeric: true, sensitivity: "base" },
+        )
+      }
+      return parishionerSort.direction === "asc" ? comparison : -comparison
+    })
+  const barangayOptions = Array.from(
+    new Set(parishioners.map((parishioner) => parishioner.barangay)),
+  ).sort((left, right) => left.localeCompare(right))
+  const scheduleMonthLabel = scheduleMonth.toLocaleDateString("en-US", {
+    month: "long",
+    year: "numeric",
+  })
+  const scheduleEvents =
+    scheduleMonth.getFullYear() === 2026 && scheduleMonth.getMonth() === 8
+      ? parishCalendarItems
+      : []
+  const firstScheduleWeekday = new Date(
+    scheduleMonth.getFullYear(),
+    scheduleMonth.getMonth(),
+    1,
+  ).getDay()
+  const scheduleDaysInMonth = new Date(
+    scheduleMonth.getFullYear(),
+    scheduleMonth.getMonth() + 1,
+    0,
+  ).getDate()
+  const scheduleCalendarDays = Array.from(
+    { length: firstScheduleWeekday + scheduleDaysInMonth },
+    (_, index) => (index < firstScheduleWeekday ? null : index - firstScheduleWeekday + 1),
+  )
+
+  const submitNewParishioner = () => {
+    const name = newParishioner.name.trim()
+    const barangay = newParishioner.barangay.trim()
+    if (!name || !barangay) {
+      setParishionerFormError("Enter the parishioner's name and barangay.")
+      return
+    }
+
+    setParishioners((current) => [
+      ...current,
+      {
+        id: `P-${String(current.length + 1).padStart(3, "0")}`,
+        name,
+        barangay,
+        registered: new Date().toLocaleDateString("en-US", {
+          month: "short",
+          year: "numeric",
+        }),
+        status: "Active",
+        records: 0,
+      },
+    ])
+    setNewParishioner({ name: "", barangay: "" })
+    setParishionerFormError("")
+    setIsRegisteringParishioner(false)
+  }
+
+  const submitNewRecord = () => {
+    const name = newRecord.name.trim()
+    const officiant = newRecord.officiant.trim()
+    if (!name || !newRecord.date || !officiant) {
+      setRecordFormError("Complete each field before adding the record.")
+      return
+    }
+
+    const recordTypes: Record<string, string> = {
+      Baptism: "💧 Baptism",
+      Matrimony: "💍 Matrimony",
+      Confirmation: "🕊️ Confirmation",
+      Burial: "⛪ Burial",
+    }
+    const date = new Date(`${newRecord.date}T00:00:00`).toLocaleDateString(
+      "en-US",
+      { month: "short", day: "numeric", year: "numeric" },
+    )
+    setStaffRecords((current) => [
+      {
+        type: recordTypes[newRecord.type],
+        name,
+        date,
+        officiant,
+        reg: `REG-2026-${String(current.length + 1).padStart(3, "0")}`,
+      },
+      ...current,
+    ])
+    setNewRecord({ type: "Baptism", name: "", date: "", officiant: "" })
+    setRecordFormError("")
+    setIsAddingRecord(false)
+  }
+
+  const submitPasswordChange = () => {
+    if (passwordForm.current !== currentPassword) {
+      setPasswordFormError("Current password is incorrect.")
+      return
+    }
+    if (passwordForm.next.length < 8) {
+      setPasswordFormError("Use at least 8 characters for the new password.")
+      return
+    }
+    if (passwordForm.next !== passwordForm.confirm) {
+      setPasswordFormError("The new passwords do not match.")
+      return
+    }
+
+    onPasswordChange(passwordForm.next)
+    setPasswordFormError("")
+    setPasswordUpdated(true)
+  }
 
   const formatDateDisplay = (isoDate: string) => {
     const [year, month, day] = isoDate.split("-").map(Number)
@@ -6730,7 +7077,7 @@ const StaffDashboard = ({ onLogout }: { onLogout: () => void }) => {
                     },
                     {
                       label: "Registered Parishioners",
-                      value: parishionerDirectory.length,
+                      value: parishioners.length,
                       color: "#B8941F",
                       bg: "#FFFBEB",
                       icon: "users",
@@ -7018,7 +7365,7 @@ const StaffDashboard = ({ onLogout }: { onLogout: () => void }) => {
                           All Events
                         </p>
                         <div className="space-y-2">
-                          {parishCalendarItems.map((event) => (
+                          {scheduleEvents.map((event) => (
                             <div
                               key={`${event.date}-${event.title}`}
                               className="flex items-start gap-3 p-2.5 rounded-xl bg-gray-50 border border-gray-100"
@@ -7041,6 +7388,11 @@ const StaffDashboard = ({ onLogout }: { onLogout: () => void }) => {
                               </div>
                             </div>
                           ))}
+                          {scheduleEvents.length === 0 && (
+                            <p className="py-8 text-center text-sm text-gray-500">
+                              No parish events scheduled for {scheduleMonthLabel}.
+                            </p>
+                          )}
                         </div>
                       </div>
                     </div>
@@ -7142,10 +7494,17 @@ const StaffDashboard = ({ onLogout }: { onLogout: () => void }) => {
                       Parishioner Directory
                     </h1>
                     <p className="text-gray-500 text-sm">
-                      {parishionerDirectory.length} registered parishioners
+                      {parishioners.length} registered parishioners
                     </p>
                   </div>
-                  <button className="btn-primary px-4 py-2.5 rounded-xl text-sm font-semibold flex items-center gap-2">
+                  <button
+                    onClick={() => {
+                      setParishionerFormError("")
+                      setNewParishioner({ name: "", barangay: "" })
+                      setIsRegisteringParishioner(true)
+                    }}
+                    className="btn-primary px-4 py-2.5 rounded-xl text-sm font-semibold flex items-center gap-2"
+                  >
                     <Icon name="plus" size={14} /> Register New
                   </button>
                 </div>
@@ -7174,50 +7533,77 @@ const StaffDashboard = ({ onLogout }: { onLogout: () => void }) => {
                       />
                     </div>
                     <select
+                      aria-label="Filter by barangay"
+                      value={barangayFilter}
+                      onChange={(event) => setBarangayFilter(event.target.value)}
                       className="px-3 py-2 rounded-lg border text-sm"
                       style={{ borderColor: "#DDD6CE" }}
                     >
-                      <option>All Barangays</option>
-                      <option>Barrio Obrero</option>
-                      <option>Abella</option>
-                      <option>Triangulo</option>
+                      <option value="all">All Barangays</option>
+                      {barangayOptions.map((barangay) => (
+                        <option key={barangay} value={barangay}>
+                          {barangay}
+                        </option>
+                      ))}
                     </select>
                   </div>
                   <div className="overflow-x-auto">
                     <table className="w-full">
                       <thead>
                         <tr style={{ background: "#F7F5F2" }}>
-                          {[
-                            "ID",
-                            "Full Name",
-                            "Barangay",
-                            "Registered",
-                            "Records",
-                            "Status",
-                            "Actions",
-                          ].map((h) => (
+                          {(
+                            [
+                            { key: "id", label: "ID" },
+                            { key: "name", label: "Full Name" },
+                            { key: "barangay", label: "Barangay" },
+                            { key: "registered", label: "Registered" },
+                            { key: "records", label: "Records" },
+                            { key: "status", label: "Status" },
+                            ] as const
+                          ).map(({ key, label }) => (
                             <th
-                              key={h}
+                              key={key}
+                              aria-sort={
+                                parishionerSort.key === key
+                                  ? parishionerSort.direction === "asc"
+                                    ? "ascending"
+                                    : "descending"
+                                  : "none"
+                              }
                               className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider whitespace-nowrap"
                             >
-                              {h}
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setParishionerSort((current) => ({
+                                    key,
+                                    direction:
+                                      current.key === key &&
+                                      current.direction === "asc"
+                                        ? "desc"
+                                        : "asc",
+                                  }))
+                                }
+                                className="inline-flex items-center gap-1 hover:text-gray-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                              >
+                                {label}
+                                <span aria-hidden="true">
+                                  {parishionerSort.key === key
+                                    ? parishionerSort.direction === "asc"
+                                      ? "↑"
+                                      : "↓"
+                                    : "↕"}
+                                </span>
+                              </button>
                             </th>
                           ))}
+                          <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider whitespace-nowrap">
+                            Actions
+                          </th>
                         </tr>
                       </thead>
                       <tbody>
-                        {parishionerDirectory
-                          .filter(
-                            (p) =>
-                              !parishSearch ||
-                              p.name
-                                .toLowerCase()
-                                .includes(parishSearch.toLowerCase()) ||
-                              p.barangay
-                                .toLowerCase()
-                                .includes(parishSearch.toLowerCase()),
-                          )
-                          .map((p, i) => (
+                        {filteredParishioners.map((p) => (
                             <tr
                               key={p.id}
                               className="border-t hover:bg-gray-50 transition-colors"
@@ -7265,6 +7651,8 @@ const StaffDashboard = ({ onLogout }: { onLogout: () => void }) => {
                               </td>
                               <td className="px-4 py-3">
                                 <button
+                                  onClick={() => setSelectedParishioner(p)}
+                                  aria-label={`View ${p.name}`}
                                   className="text-xs px-3 py-1.5 rounded-lg font-semibold border transition-colors hover:bg-gray-50"
                                   style={{
                                     borderColor: "#7B1C1C",
@@ -7276,6 +7664,17 @@ const StaffDashboard = ({ onLogout }: { onLogout: () => void }) => {
                               </td>
                             </tr>
                           ))}
+                        {filteredParishioners.length === 0 && (
+                          <tr>
+                            <td
+                              colSpan={7}
+                              className="px-4 py-10 text-center text-sm text-gray-500"
+                            >
+                              No parishioners match the current search and
+                              barangay filter.
+                            </td>
+                          </tr>
+                        )}
                       </tbody>
                     </table>
                   </div>
@@ -7294,7 +7693,7 @@ const StaffDashboard = ({ onLogout }: { onLogout: () => void }) => {
                     Schedule & Calendar
                   </h1>
                   <p className="text-gray-500 text-sm">
-                    September 2026 · All Mater Salutis Parish events
+                    {scheduleMonthLabel} · All Mater Salutis Parish events
                   </p>
                 </div>
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -7308,17 +7707,43 @@ const StaffDashboard = ({ onLogout }: { onLogout: () => void }) => {
                         className="font-semibold text-gray-800"
                         style={{ fontFamily: "Lora" }}
                       >
-                        September 2026
+                        {scheduleMonthLabel}
                       </h3>
                       <div className="flex gap-1">
-                        <button className="p-1.5 rounded-lg hover:bg-gray-100">
+                        <button
+                          onClick={() =>
+                            setScheduleMonth(
+                              (current) =>
+                                new Date(
+                                  current.getFullYear(),
+                                  current.getMonth() - 1,
+                                  1,
+                                ),
+                            )
+                          }
+                          aria-label="Previous month"
+                          className="p-1.5 rounded-lg hover:bg-gray-100"
+                        >
                           <Icon
                             name="chevronRight"
                             size={14}
                             className="rotate-180 text-gray-500"
                           />
                         </button>
-                        <button className="p-1.5 rounded-lg hover:bg-gray-100">
+                        <button
+                          onClick={() =>
+                            setScheduleMonth(
+                              (current) =>
+                                new Date(
+                                  current.getFullYear(),
+                                  current.getMonth() + 1,
+                                  1,
+                                ),
+                            )
+                          }
+                          aria-label="Next month"
+                          className="p-1.5 rounded-lg hover:bg-gray-100"
+                        >
                           <Icon
                             name="chevronRight"
                             size={14}
@@ -7338,55 +7763,29 @@ const StaffDashboard = ({ onLogout }: { onLogout: () => void }) => {
                       ))}
                     </div>
                     <div className="grid grid-cols-7 gap-1">
-                      {[
-                        null,
-                        null,
-                        1,
-                        2,
-                        3,
-                        4,
-                        5,
-                        6,
-                        7,
-                        8,
-                        9,
-                        10,
-                        11,
-                        12,
-                        13,
-                        14,
-                        15,
-                        16,
-                        17,
-                        18,
-                        19,
-                        20,
-                        21,
-                        22,
-                        23,
-                        24,
-                        25,
-                        26,
-                        27,
-                        28,
-                        29,
-                        30,
-                      ].map((day, i) => (
+                      {scheduleCalendarDays.map((day, i) => (
                         <div
                           key={i}
                           className={`cal-day text-gray-700 ${
                             day !== null &&
-                            scheduledParishServices.some(
-                              (service) => service.day === day,
+                            scheduleEvents.some(
+                              (event) =>
+                                event.day === day &&
+                                event.type === "Scheduled Service",
                             )
                               ? "bg-blue-100 text-blue-700 font-semibold"
                               : day !== null &&
-                                  parishCalendarItems.some(
+                                  scheduleEvents.some(
                                     (event) => event.day === day,
                                   )
                                 ? "available"
                                 : ""
-                          } ${day === 12 ? "selected" : ""} ${
+                          } ${
+                            scheduleMonth.getMonth() === 8 &&
+                            (day === 12 || day === 19)
+                              ? "selected"
+                              : ""
+                          } ${
                             !day ? "disabled" : ""
                           }`}
                         >
@@ -7432,7 +7831,11 @@ const StaffDashboard = ({ onLogout }: { onLogout: () => void }) => {
                           }}
                         >
                           <div className="flex-shrink-0 w-14 text-center">
-                            <p className="text-xs text-gray-400">SEP</p>
+                            <p className="text-xs text-gray-400">
+                              {scheduleMonth
+                                .toLocaleDateString("en-US", { month: "short" })
+                                .toUpperCase()}
+                            </p>
                             <p
                               className="text-lg font-bold"
                               style={{ color: "#7B1C1C", fontFamily: "Lora" }}
@@ -7608,6 +8011,8 @@ const StaffDashboard = ({ onLogout }: { onLogout: () => void }) => {
                             </button>
                           )}
                           <button
+                            onClick={() => setViewingRequest(req)}
+                            aria-label={`View request ${req.id}`}
                             className="px-3 py-2 rounded-xl text-sm text-gray-500 border hover:bg-gray-50 transition-colors"
                             style={{ borderColor: "#DDD6CE" }}
                           >
@@ -7720,7 +8125,19 @@ const StaffDashboard = ({ onLogout }: { onLogout: () => void }) => {
                     >
                       Recent Entries
                     </h3>
-                    <button className="text-xs font-semibold px-4 py-2 rounded-lg btn-primary">
+                    <button
+                      onClick={() => {
+                        setRecordFormError("")
+                        setNewRecord({
+                          type: "Baptism",
+                          name: "",
+                          date: "",
+                          officiant: "",
+                        })
+                        setIsAddingRecord(true)
+                      }}
+                      className="text-xs font-semibold px-4 py-2 rounded-lg btn-primary"
+                    >
                       + Add Record
                     </button>
                   </div>
@@ -7740,36 +8157,7 @@ const StaffDashboard = ({ onLogout }: { onLogout: () => void }) => {
                       </tr>
                     </thead>
                     <tbody>
-                      {[
-                        {
-                          type: "💧 Baptism",
-                          name: "Sofia Marie Gonzales",
-                          date: "Nov 22, 2026",
-                          officiant: "Fr. Eduardo Santos",
-                          reg: "B-2026-087",
-                        },
-                        {
-                          type: "💍 Matrimony",
-                          name: "Roberto V. & Carmen D.",
-                          date: "Nov 20, 2026",
-                          officiant: "Fr. Eduardo Santos",
-                          reg: "M-2026-014",
-                        },
-                        {
-                          type: "⛪ Burial",
-                          name: "Rodrigo S. Mendoza",
-                          date: "Nov 19, 2026",
-                          officiant: "Fr. Eduardo Santos",
-                          reg: "BUR-2026-023",
-                        },
-                        {
-                          type: "💧 Baptism",
-                          name: "Lucas Miguel Reyes",
-                          date: "Dec 7, 2026",
-                          officiant: "Fr. Eduardo Santos",
-                          reg: "B-2026-088 (sched)",
-                        },
-                      ].map((row, i) => (
+                      {staffRecords.map((row, i) => (
                         <tr
                           key={i}
                           className="border-t hover:bg-gray-50 transition-colors"
@@ -8613,6 +9001,7 @@ const StaffDashboard = ({ onLogout }: { onLogout: () => void }) => {
                           )}
                           {rep.status === "submitted" && (
                             <button
+                              onClick={() => setViewingReport(rep)}
                               className="px-4 py-2 rounded-xl text-sm font-semibold border text-gray-600 hover:bg-gray-50 transition-colors"
                               style={{ borderColor: "#DDD6CE" }}
                             >
@@ -8691,24 +9080,7 @@ const StaffDashboard = ({ onLogout }: { onLogout: () => void }) => {
                         Notification Preferences
                       </h2>
                       <div className="space-y-4">
-                        {[
-                          {
-                            label: "New service request alerts",
-                            enabled: true,
-                          },
-                          {
-                            label: "Upcoming parish event reminders",
-                            enabled: true,
-                          },
-                          {
-                            label: "Archdiocesan report deadline alerts",
-                            enabled: true,
-                          },
-                          {
-                            label: "Daily activity summary by email",
-                            enabled: false,
-                          },
-                        ].map((preference) => (
+                        {notificationPreferences.map((preference) => (
                           <div
                             key={preference.label}
                             className="flex items-center justify-between gap-4"
@@ -8717,6 +9089,16 @@ const StaffDashboard = ({ onLogout }: { onLogout: () => void }) => {
                               {preference.label}
                             </p>
                             <button
+                              onClick={() =>
+                                setNotificationPreferences((current) =>
+                                  current.map((item) =>
+                                    item.label === preference.label
+                                      ? { ...item, enabled: !item.enabled }
+                                      : item,
+                                  ),
+                                )
+                              }
+                              aria-pressed={preference.enabled}
                               className={`w-11 h-6 rounded-full relative transition-colors ${
                                 preference.enabled
                                   ? "bg-primary"
@@ -8749,7 +9131,15 @@ const StaffDashboard = ({ onLogout }: { onLogout: () => void }) => {
                         account.
                       </p>
                       <div className="flex flex-wrap gap-3">
-                        <button className="px-4 py-2 rounded-xl text-sm font-semibold btn-primary">
+                        <button
+                          onClick={() => {
+                            setPasswordForm({ current: "", next: "", confirm: "" })
+                            setPasswordFormError("")
+                            setPasswordUpdated(false)
+                            setIsChangingPassword(true)
+                          }}
+                          className="px-4 py-2 rounded-xl text-sm font-semibold btn-primary"
+                        >
                           Change Password
                         </button>
                         <button
@@ -9339,6 +9729,397 @@ const StaffDashboard = ({ onLogout }: { onLogout: () => void }) => {
         </div>
       )}
 
+      {isRegisteringParishioner && (
+        <StaffActionModal
+          title="Register Parishioner"
+          onClose={() => setIsRegisteringParishioner(false)}
+        >
+          <form
+            onSubmit={(event) => {
+              event.preventDefault()
+              submitNewParishioner()
+            }}
+            className="space-y-4"
+          >
+            <label className="block text-sm font-medium text-gray-700">
+              Full name
+              <input
+                autoFocus
+                value={newParishioner.name}
+                onChange={(event) =>
+                  setNewParishioner({
+                    ...newParishioner,
+                    name: event.target.value,
+                  })
+                }
+                className="mt-1 w-full px-3 py-2 rounded-lg border text-sm"
+                style={{ borderColor: "#DDD6CE" }}
+              />
+            </label>
+            <label className="block text-sm font-medium text-gray-700">
+              Barangay
+              <input
+                value={newParishioner.barangay}
+                onChange={(event) =>
+                  setNewParishioner({
+                    ...newParishioner,
+                    barangay: event.target.value,
+                  })
+                }
+                className="mt-1 w-full px-3 py-2 rounded-lg border text-sm"
+                style={{ borderColor: "#DDD6CE" }}
+              />
+            </label>
+            {parishionerFormError && (
+              <p role="alert" className="text-sm text-red-700">
+                {parishionerFormError}
+              </p>
+            )}
+            <div className="flex justify-end gap-3 pt-2">
+              <button
+                type="button"
+                onClick={() => setIsRegisteringParishioner(false)}
+                className="px-4 py-2 rounded-lg border text-sm text-gray-600"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className="px-4 py-2 rounded-lg text-sm font-semibold btn-primary"
+              >
+                Register
+              </button>
+            </div>
+          </form>
+        </StaffActionModal>
+      )}
+
+      {selectedParishioner && (
+        <StaffActionModal
+          title="Parishioner Details"
+          onClose={() => setSelectedParishioner(null)}
+        >
+          <dl className="grid grid-cols-2 gap-4 text-sm">
+            {[
+              ["Name", selectedParishioner.name],
+              ["Parishioner ID", selectedParishioner.id],
+              ["Barangay", selectedParishioner.barangay],
+              ["Registered", selectedParishioner.registered],
+              ["Sacramental records", String(selectedParishioner.records)],
+              ["Status", selectedParishioner.status],
+            ].map(([label, value]) => (
+              <div key={label}>
+                <dt className="text-xs uppercase tracking-wide text-gray-400">
+                  {label}
+                </dt>
+                <dd className="mt-1 font-medium text-gray-800">{value}</dd>
+              </div>
+            ))}
+          </dl>
+          <div className="mt-6 flex justify-end">
+            <button
+              onClick={() => setSelectedParishioner(null)}
+              className="px-4 py-2 rounded-lg text-sm font-semibold btn-primary"
+            >
+              Close
+            </button>
+          </div>
+        </StaffActionModal>
+      )}
+
+      {viewingRequest && (
+        <StaffActionModal
+          title="Service Request Details"
+          onClose={() => setViewingRequest(null)}
+        >
+          <dl className="grid grid-cols-2 gap-4 text-sm">
+            {[
+              ["Request ID", viewingRequest.id],
+              ["Status", statusLabel[viewingRequest.status]],
+              ["Parishioner", viewingRequest.subjectName],
+              ["Service", viewingRequest.label],
+              ["Submitted", viewingRequest.submittedDate],
+              [
+                "Schedule",
+                viewingRequest.scheduleDate
+                  ? `${viewingRequest.scheduleDate} ${viewingRequest.scheduleTime || ""}`
+                  : "Not scheduled",
+              ],
+              ["Contact", viewingRequest.contactNo],
+              ["Email", viewingRequest.parishionerEmail],
+            ].map(([label, value]) => (
+              <div key={label}>
+                <dt className="text-xs uppercase tracking-wide text-gray-400">
+                  {label}
+                </dt>
+                <dd className="mt-1 font-medium text-gray-800">{value || "—"}</dd>
+              </div>
+            ))}
+          </dl>
+          {viewingRequest.notes && (
+            <p className="mt-5 rounded-lg bg-gray-50 p-3 text-sm text-gray-700">
+              {viewingRequest.notes}
+            </p>
+          )}
+          <div className="mt-6 flex justify-end">
+            <button
+              onClick={() => setViewingRequest(null)}
+              className="px-4 py-2 rounded-lg text-sm font-semibold btn-primary"
+            >
+              Close
+            </button>
+          </div>
+        </StaffActionModal>
+      )}
+
+      {isAddingRecord && (
+        <StaffActionModal
+          title="Add Parish Record"
+          onClose={() => setIsAddingRecord(false)}
+        >
+          <form
+            onSubmit={(event) => {
+              event.preventDefault()
+              submitNewRecord()
+            }}
+            className="space-y-4"
+          >
+            <label className="block text-sm font-medium text-gray-700">
+              Record type
+              <select
+                value={newRecord.type}
+                onChange={(event) =>
+                  setNewRecord({ ...newRecord, type: event.target.value })
+                }
+                className="mt-1 w-full px-3 py-2 rounded-lg border text-sm"
+                style={{ borderColor: "#DDD6CE" }}
+              >
+                <option>Baptism</option>
+                <option>Matrimony</option>
+                <option>Confirmation</option>
+                <option>Burial</option>
+              </select>
+            </label>
+            <label className="block text-sm font-medium text-gray-700">
+              Parishioner / subject name
+              <input
+                autoFocus
+                value={newRecord.name}
+                onChange={(event) =>
+                  setNewRecord({ ...newRecord, name: event.target.value })
+                }
+                className="mt-1 w-full px-3 py-2 rounded-lg border text-sm"
+                style={{ borderColor: "#DDD6CE" }}
+              />
+            </label>
+            <div className="grid grid-cols-2 gap-4">
+              <label className="block text-sm font-medium text-gray-700">
+                Date
+                <input
+                  type="date"
+                  value={newRecord.date}
+                  onChange={(event) =>
+                    setNewRecord({ ...newRecord, date: event.target.value })
+                  }
+                  className="mt-1 w-full px-3 py-2 rounded-lg border text-sm"
+                  style={{ borderColor: "#DDD6CE" }}
+                />
+              </label>
+              <label className="block text-sm font-medium text-gray-700">
+                Officiant
+                <input
+                  value={newRecord.officiant}
+                  onChange={(event) =>
+                    setNewRecord({
+                      ...newRecord,
+                      officiant: event.target.value,
+                    })
+                  }
+                  className="mt-1 w-full px-3 py-2 rounded-lg border text-sm"
+                  style={{ borderColor: "#DDD6CE" }}
+                />
+              </label>
+            </div>
+            {recordFormError && (
+              <p role="alert" className="text-sm text-red-700">
+                {recordFormError}
+              </p>
+            )}
+            <div className="flex justify-end gap-3 pt-2">
+              <button
+                type="button"
+                onClick={() => setIsAddingRecord(false)}
+                className="px-4 py-2 rounded-lg border text-sm text-gray-600"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className="px-4 py-2 rounded-lg text-sm font-semibold btn-primary"
+              >
+                Add Record
+              </button>
+            </div>
+          </form>
+        </StaffActionModal>
+      )}
+
+      {viewingReport && (
+        <StaffActionModal
+          title="Report Preview"
+          onClose={() => setViewingReport(null)}
+          maxWidth="max-w-3xl"
+        >
+          <style>{`@media print {
+            body * { visibility: hidden !important; }
+            .staff-report-printable, .staff-report-printable * { visibility: visible !important; }
+            .staff-report-printable { position: fixed !important; inset: 0 !important; overflow: visible !important; padding: 24px !important; background: white !important; color: #111 !important; }
+            .staff-report-printable * { color: #111 !important; }
+            .staff-report-print-hide { display: none !important; }
+          }`}</style>
+          <div className="staff-report-printable">
+            <p className="text-xs font-semibold uppercase tracking-widest text-gray-400">
+              Mater Salutis Parish · Archdiocesan Report
+            </p>
+            <h3 className="mt-2 text-xl font-bold text-gray-900">
+              {viewingReport.title}
+            </h3>
+            <dl className="mt-5 grid grid-cols-2 gap-4 text-sm">
+              <div>
+                <dt className="text-xs uppercase tracking-wide text-gray-400">
+                  Category
+                </dt>
+                <dd className="mt-1 font-medium">{viewingReport.category}</dd>
+              </div>
+              <div>
+                <dt className="text-xs uppercase tracking-wide text-gray-400">
+                  Reporting period
+                </dt>
+                <dd className="mt-1 font-medium">{viewingReport.period}</dd>
+              </div>
+              <div>
+                <dt className="text-xs uppercase tracking-wide text-gray-400">
+                  Status
+                </dt>
+                <dd className="mt-1 font-medium capitalize">
+                  {viewingReport.status}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-xs uppercase tracking-wide text-gray-400">
+                  Due date
+                </dt>
+                <dd className="mt-1 font-medium">{viewingReport.dueDate}</dd>
+              </div>
+            </dl>
+            <div className="mt-6 border-t pt-4">
+              <h4 className="font-semibold">Report summary</h4>
+              <p className="mt-2 text-sm leading-relaxed">
+                {viewingReport.summary}
+              </p>
+            </div>
+            {viewingReport.total !== null && (
+              <p className="mt-4 text-sm">
+                Sacramental records submitted: {viewingReport.total}
+              </p>
+            )}
+          </div>
+          <div className="staff-report-print-hide mt-6 flex justify-end gap-3">
+            <button
+              onClick={() => setViewingReport(null)}
+              className="px-4 py-2 rounded-lg border text-sm text-gray-600"
+            >
+              Close
+            </button>
+            <button
+              onClick={() => window.print()}
+              className="px-4 py-2 rounded-lg text-sm font-semibold btn-primary"
+            >
+              Print / Save as PDF
+            </button>
+          </div>
+        </StaffActionModal>
+      )}
+
+      {isChangingPassword && (
+        <StaffActionModal
+          title="Change Password"
+          onClose={() => setIsChangingPassword(false)}
+        >
+          {passwordUpdated ? (
+            <div className="space-y-4">
+              <p role="status" className="text-sm text-green-800">
+                Password updated for this session. It will reset when the demo
+                app reloads.
+              </p>
+              <div className="flex justify-end">
+                <button
+                  onClick={() => setIsChangingPassword(false)}
+                  className="px-4 py-2 rounded-lg text-sm font-semibold btn-primary"
+                >
+                  Done
+                </button>
+              </div>
+            </div>
+          ) : (
+            <form
+              onSubmit={(event) => {
+                event.preventDefault()
+                submitPasswordChange()
+              }}
+              className="space-y-4"
+            >
+              {[
+                ["current", "Current password", "current-password"],
+                ["next", "New password", "new-password"],
+                ["confirm", "Confirm new password", "new-password"],
+              ].map(([key, label, autoComplete]) => (
+                <label
+                  key={key}
+                  className="block text-sm font-medium text-gray-700"
+                >
+                  {label}
+                  <input
+                    type="password"
+                    autoComplete={autoComplete}
+                    value={passwordForm[key as keyof typeof passwordForm]}
+                    onChange={(event) => {
+                      setPasswordForm({
+                        ...passwordForm,
+                        [key]: event.target.value,
+                      })
+                      setPasswordFormError("")
+                    }}
+                    className="mt-1 w-full px-3 py-2 rounded-lg border text-sm"
+                    style={{ borderColor: "#DDD6CE" }}
+                  />
+                </label>
+              ))}
+              {passwordFormError && (
+                <p role="alert" className="text-sm text-red-700">
+                  {passwordFormError}
+                </p>
+              )}
+              <div className="flex justify-end gap-3 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setIsChangingPassword(false)}
+                  className="px-4 py-2 rounded-lg border text-sm text-gray-600"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="px-4 py-2 rounded-lg text-sm font-semibold btn-primary"
+                >
+                  Update Password
+                </button>
+              </div>
+            </form>
+          )}
+        </StaffActionModal>
+      )}
+
       {/* Review modal */}
       {reviewingReq && (
         <StaffReviewModal
@@ -9352,12 +10133,11 @@ const StaffDashboard = ({ onLogout }: { onLogout: () => void }) => {
   )
 }
 
-// AdminDashboard imported from ./AdminDashboard
-
 // ===================== MAIN APP =====================
 export default function App() {
   const [screen, setScreen] = useState<AppScreen>("select")
   const [accountType, setAccountType] = useState<AccountType>("parishioner")
+  const [demoAccounts, setDemoAccounts] = useState(DEMO_ACCOUNTS)
 
   const handleSelectAccount = (type: AccountType) => {
     setAccountType(type)
@@ -9382,6 +10162,7 @@ export default function App() {
       {screen === "login" && (
         <LoginScreen
           accountType={accountType}
+          credentials={demoAccounts}
           onLogin={handleLogin}
           onBack={() => setScreen("select")}
           onSignup={() => setScreen("signup")}
@@ -9396,8 +10177,32 @@ export default function App() {
       {screen === "parishioner" && (
         <ParishionerDashboard onLogout={handleLogout} />
       )}
-      {screen === "staff" && <StaffDashboard onLogout={handleLogout} />}
-      {screen === "admin" && <AdminDashboard onLogout={handleLogout} />}
+      {screen === "staff" && (
+        <StaffDashboard
+          onLogout={handleLogout}
+          currentPassword={demoAccounts.staff.password}
+          onPasswordChange={(password) =>
+            setDemoAccounts((current) => ({
+              ...current,
+              staff: { ...current.staff, password },
+            }))
+          }
+        />
+      )}
+      {screen === "admin" && (
+        <Suspense
+          fallback={
+            <div
+              className="min-h-screen flex items-center justify-center text-gray-600"
+              role="status"
+            >
+              Loading administration...
+            </div>
+          }
+        >
+          <AdminDashboard onLogout={handleLogout} />
+        </Suspense>
+      )}
     </div>
   )
 }

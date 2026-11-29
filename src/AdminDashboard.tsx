@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react"
+import DiocesanSeal from "./DiocesanSeal"
 
 // ─── TYPES ───────────────────────────────────────────────────────────────────
 type AdminTab = "overview" | "parishes" | "reports" | "statistics" | "records" | "users" | "notifications" | "settings"
@@ -1117,17 +1118,6 @@ const PARISH_STATISTICS = [
   },
 ]
 
-// ─── DIOCESAN SEAL ────────────────────────────────────────────────────────────
-export const DiocesanSeal = ({ size = 72 }: { size?: number }) => (
-  <img
-    src="/archdiocese-caceres-seal.png"
-    alt="Archdiocese of Caceres coat of arms"
-    width={size}
-    height={size}
-    className="object-contain"
-  />
-)
-
 // ─── STATUS CONFIG ────────────────────────────────────────────────────────────
 const SC: Record<ReportStatus, {
   label: string
@@ -1425,6 +1415,8 @@ const ParishPanel = ({
           <img
             src="https://images.unsplash.com/photo-1548192746-dd526f154ed9?w=680&h=200&fit=crop&auto=format"
             alt={parish.name}
+            loading="lazy"
+            decoding="async"
             className="absolute inset-0 w-full h-full object-cover"
           />
           <div
@@ -4457,6 +4449,8 @@ export default function AdminDashboard({ onLogout }: { onLogout(): void }) {
                           <img
                             src="https://images.unsplash.com/photo-1445905595283-21f8ae8a33d2?w=400&h=300&fit=crop&auto=format"
                             alt={p.name}
+                            loading="lazy"
+                            decoding="async"
                             className="w-full h-full object-cover opacity-70 group-hover:opacity-80 transition-opacity"
                           />
                           <div

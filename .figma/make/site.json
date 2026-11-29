@@ -1,7 +1,8 @@
 {
-  "description": "Streamline parish management with an interactive platform for parishioners and staff, enabling service scheduling, document requests, and real-time tracking.",
+  "title": "ACROSS | Archdiocese of Caceres",
+  "description": "ACROSS connects parishioners, parish staff, and the Archdiocese of Caceres with online parish services and sacramental records.",
   "robots": {
-    "index": false
+    "index": true
   },
   "accessibility": {
     "addBypassLinks": false,
