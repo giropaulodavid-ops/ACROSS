@@ -4198,6 +4198,9 @@ const ParishionerDashboard = ({
     null,
   )
   const [notifList, setNotifList] = useState(notifications)
+  const [settingOverrides, setSettingOverrides] = useState<
+    Record<string, boolean>
+  >({})
   const [serviceFilter, setServiceFilter] = useState<"all" | ServiceCategory>(
     "all",
   )
@@ -4432,7 +4435,7 @@ const ParishionerDashboard = ({
                 <div className="text-white text-xs font-semibold leading-tight">
                   Joshua Pascual
                 </div>
-                <div className="text-white/40 text-xs">Parishioner</div>
+                <div className="text-white/70 text-xs">Parishioner</div>
               </div>
             </div>
             <button
@@ -4466,7 +4469,7 @@ const ParishionerDashboard = ({
                   >
                     Welcome Back, Joshua Pascual!
                   </h1>
-                  <p className="text-gray-500 text-sm mt-1">
+                  <p className="text-gray-700 text-sm mt-1">
                     Mater Salutis Parish · Brgy. Cararayan, Naga City
                   </p>
                 </div>
@@ -4580,7 +4583,7 @@ const ParishionerDashboard = ({
                               <p className="text-sm font-semibold text-gray-800">
                                 {req.label}
                               </p>
-                              <p className="text-xs text-gray-400">
+                              <p className="text-xs text-gray-600">
                                 {req.subjectName} ·{" "}
                                 <span className="font-mono">{req.id}</span>
                               </p>
@@ -4605,7 +4608,7 @@ const ParishionerDashboard = ({
                         >
                           Parish Calendar
                         </h2>
-                        <p className="text-xs text-gray-400">September 2026</p>
+                        <p className="text-xs text-gray-600">September 2026</p>
                       </div>
                       <Icon
                         name="calendar"
@@ -4617,7 +4620,7 @@ const ParishionerDashboard = ({
                       {["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"].map((day) => (
                         <div
                           key={day}
-                          className="text-center text-[10px] font-semibold text-gray-400 py-1"
+                          className="text-center text-[10px] font-semibold text-gray-600 py-1"
                         >
                           {day}
                         </div>
@@ -4658,21 +4661,21 @@ const ParishionerDashboard = ({
                         29,
                         30,
                       ].map((day, index) => (
-                        <button
+                        <div
                           key={index}
-                          disabled={!day}
-                          className={`aspect-square rounded-lg text-xs flex items-center justify-center transition-colors ${
+                          aria-hidden={day === null}
+                          className={`aspect-square rounded-lg text-xs flex items-center justify-center ${
                             day === 12
                               ? "bg-primary text-white font-bold hover:bg-primary-light"
                               : day === 8 || day === 19
-                                ? "bg-gold/15 text-gold-dark font-semibold"
+                                ? "bg-gold/15 text-[#6B530F] font-semibold"
                                 : day
                                   ? "text-gray-600 hover:bg-gray-100"
                                   : ""
                           }`}
                         >
                           {day}
-                        </button>
+                        </div>
                       ))}
                     </div>
                     <div
@@ -4685,7 +4688,7 @@ const ParishionerDashboard = ({
                           <p className="text-xs font-semibold text-gray-700">
                             Sep 12 · Our Lady of Salvation Fiesta
                           </p>
-                          <p className="text-[11px] text-gray-400">
+                          <p className="text-[11px] text-gray-600">
                             Mater Salutis Parish
                           </p>
                         </div>
@@ -4696,7 +4699,7 @@ const ParishionerDashboard = ({
                           <p className="text-xs font-semibold text-gray-700">
                             Sep 19 · Feast of Our Lady of Peñafrancia
                           </p>
-                          <p className="text-[11px] text-gray-400">
+                          <p className="text-[11px] text-gray-600">
                             Archdiocesan celebration
                           </p>
                         </div>
@@ -5534,7 +5537,11 @@ const ParishionerDashboard = ({
                         style={{ borderColor: "#DDD6CE" }}
                       />
                     </div>
+                    <label htmlFor="transaction-history-type" className="sr-only">
+                      Filter transactions by service type
+                    </label>
                     <select
+                      id="transaction-history-type"
                       className="px-3 py-2 rounded-lg border text-sm"
                       style={{ borderColor: "#DDD6CE" }}
                     >
@@ -5606,7 +5613,7 @@ const ParishionerDashboard = ({
                   >
                     Account Settings
                   </h1>
-                  <p className="text-gray-500 text-sm">
+                  <p className="text-gray-700 text-sm">
                     Manage your account preferences and notifications
                   </p>
                 </div>
@@ -5655,34 +5662,49 @@ const ParishionerDashboard = ({
                       className="bg-white rounded-2xl p-5"
                       style={{ border: "1px solid #DDD6CE" }}
                     >
-                      <h3
+                      <h2
                         className="font-semibold text-gray-800 mb-4"
                         style={{ fontFamily: "Lora" }}
                       >
                         {section}
-                      </h3>
+                      </h2>
                       <div className="space-y-4">
-                        {items.map((item) => (
-                          <div
-                            key={item.label}
-                            className="flex items-center justify-between"
-                          >
-                            <p className="text-sm text-gray-700">
-                              {item.label}
-                            </p>
-                            <button
-                              className={`w-12 h-6 rounded-full transition-all relative ${
-                                item.enabled ? "bg-[#7B1C1C]" : "bg-gray-200"
-                              }`}
+                        {items.map((item) => {
+                          const enabled =
+                            settingOverrides[item.label] ?? item.enabled
+                          return (
+                            <div
+                              key={item.label}
+                              className="flex items-center justify-between"
                             >
-                              <div
-                                className={`absolute top-0.5 w-5 h-5 bg-white rounded-full shadow transition-all ${
-                                  item.enabled ? "left-6" : "left-0.5"
+                              <p className="text-sm text-gray-700">
+                                {item.label}
+                              </p>
+                              <button
+                                type="button"
+                                role="switch"
+                                aria-label={item.label}
+                                aria-checked={enabled}
+                                onClick={() =>
+                                  setSettingOverrides((current) => ({
+                                    ...current,
+                                    [item.label]: !enabled,
+                                  }))
+                                }
+                                className={`w-12 h-6 rounded-full transition-all relative ${
+                                  enabled ? "bg-[#7B1C1C]" : "bg-gray-500"
                                 }`}
-                              />
-                            </button>
-                          </div>
-                        ))}
+                              >
+                                <span
+                                  aria-hidden="true"
+                                  className={`absolute top-0.5 w-5 h-5 bg-white rounded-full shadow transition-all ${
+                                    enabled ? "left-6" : "left-0.5"
+                                  }`}
+                                />
+                              </button>
+                            </div>
+                          )
+                        })}
                       </div>
                     </div>
                   ))}
