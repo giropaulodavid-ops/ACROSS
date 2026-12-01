@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react"
+import { useEffect, useState, type FormEvent } from "react"
 import DiocesanSeal from "./DiocesanSeal"
 
 // ─── TYPES ───────────────────────────────────────────────────────────────────
@@ -92,6 +92,16 @@ interface User {
   lastSeen: string
   active: boolean
 }
+
+type UserRole = User["role"]
+
+const USER_ROLES: UserRole[] = [
+  "Chancellor",
+  "Archdiocesan Staff",
+  "Parish Administrator",
+  "Parish Secretary",
+  "Finance Officer",
+]
 
 // ─── DATA ─────────────────────────────────────────────────────────────────────
 const PARISHES: Parish[] = [
@@ -3324,6 +3334,15 @@ export default function AdminDashboard({
   }>(null)
   const [toast, setToast] = useState<string | null>(null)
   const [userDrawer, setUserDrawer] = useState(false)
+  const [editingUserId, setEditingUserId] = useState<string | null>(null)
+  const [userRoleFilter, setUserRoleFilter] = useState<UserRole | "all">("all")
+  const [userDraft, setUserDraft] = useState<{
+    name: string
+    email: string
+    role: UserRole
+    parish: string
+  }>({ name: "", email: "", role: "Parish Secretary", parish: "" })
+  const [userFormError, setUserFormError] = useState<string | null>(null)
   const [statisticsParish, setStatisticsParish] = useState("All Parishes")
 
   const pop = (msg: string) => {
@@ -3485,6 +3504,69 @@ export default function AdminDashboard({
         pop("User deactivated.")
       },
     })
+  const openAddUser = () => {
+    setEditingUserId(null)
+    setUserDraft({ name: "", email: "", role: "Parish Secretary", parish: "" })
+    setUserFormError(null)
+    setUserDrawer(true)
+  }
+  const openEditUser = (user: User) => {
+    setEditingUserId(user.id)
+    setUserDraft({
+      name: user.name,
+      email: user.email,
+      role: user.role,
+      parish: user.parish ?? "",
+    })
+    setUserFormError(null)
+    setUserDrawer(true)
+  }
+  const saveUser = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    const name = userDraft.name.trim()
+    const email = userDraft.email.trim()
+    if (!name || !email) {
+      setUserFormError("Enter a name and email address.")
+      return
+    }
+
+    const initialsFromName = name
+      .replace(/^(Rev\.|Fr\.|Ms\.|Mr\.|Sr\.|Dcn\.)\s*/i, "")
+      .split(/\s+/)
+      .filter(Boolean)
+      .map((part) => part[0])
+      .slice(0, 2)
+      .join("")
+      .toUpperCase()
+    const updatedUser = {
+      name,
+      email,
+      initials: initialsFromName,
+      role: userDraft.role,
+      parish: userDraft.parish || null,
+    }
+
+    if (editingUserId) {
+      setUsers((current) =>
+        current.map((user) =>
+          user.id === editingUserId ? { ...user, ...updatedUser } : user,
+        ),
+      )
+      pop("User account updated.")
+    } else {
+      setUsers((current) => [
+        ...current,
+        {
+          id: `U${Date.now()}`,
+          ...updatedUser,
+          lastSeen: "Never",
+          active: true,
+        },
+      ])
+      pop("Account created and invitation sent. ✓")
+    }
+    setUserDrawer(false)
+  }
 
   const kanbanCols: ReportStatus[] = [
     "submitted",
@@ -5477,7 +5559,7 @@ export default function AdminDashboard({
                   </p>
                 </div>
                 <button
-                  onClick={() => setUserDrawer(true)}
+                  onClick={openAddUser}
                   className="flex items-center gap-2 px-6 py-3 rounded-xl text-sm font-bold text-white transition-all"
                   style={{
                     background: "linear-gradient(135deg,#7B1C1C,#9B2C2C)",
@@ -5490,14 +5572,43 @@ export default function AdminDashboard({
 
               {/* Role counts */}
               <div className="flex gap-3 flex-wrap mb-8">
-                {Array.from(new Set(USERS.map((u) => u.role))).map((role) => {
+                <button
+                  type="button"
+                  onClick={() => setUserRoleFilter("all")}
+                  aria-pressed={userRoleFilter === "all"}
+                  className="rounded-xl px-4 py-2 flex items-center gap-2 transition-colors"
+                  style={{
+                    background:
+                      userRoleFilter === "all" ? "#F3E8D0" : "#F8F4EE",
+                    border: "1.5px solid #DDD0C4",
+                  }}
+                >
+                  <span
+                    className="text-xl font-black"
+                    style={{ color: "#7B1C1C", fontFamily: "Fraunces" }}
+                  >
+                    {users.length}
+                  </span>
+                  <span className="text-xs font-semibold text-gray-600">
+                    All Roles
+                  </span>
+                </button>
+                {USER_ROLES.map((role) => {
                   const count = users.filter((u) => u.role === role).length
                   return (
-                    <div
+                    <button
+                      type="button"
                       key={role}
-                      className="rounded-xl px-4 py-2 flex items-center gap-2"
+                      onClick={() =>
+                        setUserRoleFilter((current) =>
+                          current === role ? "all" : role,
+                        )
+                      }
+                      aria-pressed={userRoleFilter === role}
+                      className="rounded-xl px-4 py-2 flex items-center gap-2 transition-colors"
                       style={{
-                        background: "#F8F4EE",
+                        background:
+                          userRoleFilter === role ? "#F3E8D0" : "#F8F4EE",
                         border: "1.5px solid #DDD0C4",
                       }}
                     >
@@ -5510,103 +5621,109 @@ export default function AdminDashboard({
                       <span className="text-xs font-semibold text-gray-600">
                         {role}
                       </span>
-                    </div>
+                    </button>
                   )
                 })}
               </div>
 
               {/* Personnel card grid */}
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
-                {users.map((u, i) => (
-                  <div
-                    key={u.id}
-                    className="rounded-2xl overflow-hidden animate-fade-in"
-                    style={{
-                      background: "#F8F4EE",
-                      border: "1.5px solid #DDD0C4",
-                      opacity: u.active ? 1 : 0.65,
-                      animationDelay: `${i * 0.05}s`,
-                    }}
-                  >
-                    {/* Card top strip */}
+                {users
+                  .filter(
+                    (user) =>
+                      userRoleFilter === "all" || user.role === userRoleFilter,
+                  )
+                  .map((u, i) => (
                     <div
-                      className="h-16 relative"
+                      key={u.id}
+                      className="rounded-2xl overflow-hidden animate-fade-in"
                       style={{
-                        background: u.active
-                          ? "linear-gradient(135deg,#1C0808,#3B1010)"
-                          : "#DDD0C4",
+                        background: "#F8F4EE",
+                        border: "1.5px solid #DDD0C4",
+                        opacity: u.active ? 1 : 0.65,
+                        animationDelay: `${i * 0.05}s`,
                       }}
                     >
-                      <div className="absolute bottom-0 left-1/2 -translate-x-1/2 translate-y-1/2">
-                        <div
-                          className="w-16 h-16 rounded-full border-4 flex items-center justify-center text-xl font-black text-white shadow-lg"
+                      {/* Card top strip */}
+                      <div
+                        className="h-16 relative"
+                        style={{
+                          background: u.active
+                            ? "linear-gradient(135deg,#1C0808,#3B1010)"
+                            : "#DDD0C4",
+                        }}
+                      >
+                        <div className="absolute bottom-0 left-1/2 -translate-x-1/2 translate-y-1/2">
+                          <div
+                            className="w-16 h-16 rounded-full border-4 flex items-center justify-center text-xl font-black text-white shadow-lg"
+                            style={{
+                              background: u.active
+                                ? "linear-gradient(135deg,#7B1C1C,#C4971A)"
+                                : "#9C8F84",
+                              borderColor: "#F8F4EE",
+                              fontFamily: "Fraunces",
+                            }}
+                          >
+                            {u.initials}
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="pt-10 pb-5 px-5 text-center">
+                        <h3
+                          className="font-black text-gray-800 text-sm leading-tight mb-1"
+                          style={{ fontFamily: "Fraunces" }}
+                        >
+                          {u.name}
+                        </h3>
+                        <p className="text-xs text-gray-400 mb-3 truncate">
+                          {u.email}
+                        </p>
+
+                        <span
+                          className="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold mb-3"
                           style={{
-                            background: u.active
-                              ? "linear-gradient(135deg,#7B1C1C,#C4971A)"
-                              : "#9C8F84",
-                            borderColor: "#F8F4EE",
-                            fontFamily: "Fraunces",
+                            background: "#EDE8DF",
+                            color: "#7B1C1C",
+                            border: "1px solid #DDD0C4",
                           }}
                         >
-                          {u.initials}
+                          {u.role}
+                        </span>
+
+                        {u.parish && (
+                          <p className="text-xs text-gray-500 mb-1">
+                            📍 {u.parish}
+                          </p>
+                        )}
+                        <p className="text-xs text-gray-400 font-mono mb-4">
+                          Last: {u.lastSeen}
+                        </p>
+
+                        <div className="flex gap-2">
+                          <button
+                            onClick={() => openEditUser(u)}
+                            className="flex-1 py-2 rounded-xl text-xs font-bold border transition-colors hover:bg-gray-100"
+                            style={{ borderColor: "#DDD0C4", color: "#6B5647" }}
+                          >
+                            Edit
+                          </button>
+                          {u.active && u.role !== "Chancellor" && (
+                            <button
+                              onClick={() => deactivateUser(u.id)}
+                              className="flex-1 py-2 rounded-xl text-xs font-bold transition-colors hover:bg-red-50"
+                              style={{
+                                color: "#7F1D1D",
+                                border: "1px solid #FECACA",
+                              }}
+                            >
+                              Deactivate
+                            </button>
+                          )}
                         </div>
                       </div>
                     </div>
-
-                    <div className="pt-10 pb-5 px-5 text-center">
-                      <h3
-                        className="font-black text-gray-800 text-sm leading-tight mb-1"
-                        style={{ fontFamily: "Fraunces" }}
-                      >
-                        {u.name}
-                      </h3>
-                      <p className="text-xs text-gray-400 mb-3 truncate">
-                        {u.email}
-                      </p>
-
-                      <span
-                        className="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold mb-3"
-                        style={{
-                          background: "#EDE8DF",
-                          color: "#7B1C1C",
-                          border: "1px solid #DDD0C4",
-                        }}
-                      >
-                        {u.role}
-                      </span>
-
-                      {u.parish && (
-                        <p className="text-xs text-gray-500 mb-1">
-                          📍 {u.parish}
-                        </p>
-                      )}
-                      <p className="text-xs text-gray-400 font-mono mb-4">
-                        Last: {u.lastSeen}
-                      </p>
-
-                      <div className="flex gap-2">
-                        <button
-                          className="flex-1 py-2 rounded-xl text-xs font-bold border transition-colors hover:bg-gray-100"
-                          style={{ borderColor: "#DDD0C4", color: "#6B5647" }}
-                        >
-                          Edit
-                        </button>
-                        {u.active && u.role !== "Chancellor" && (
-                          <button
-                            onClick={() => deactivateUser(u.id)}
-                            className="flex-1 py-2 rounded-xl text-xs font-bold transition-colors hover:bg-red-50"
-                            style={{
-                              color: "#7F1D1D",
-                              border: "1px solid #FECACA",
-                            }}
-                          >
-                            Deactivate
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                ))}
+                  ))}
               </div>
 
               {/* Add user drawer */}
@@ -5621,12 +5738,13 @@ export default function AdminDashboard({
                     if (e.target === e.currentTarget) setUserDrawer(false)
                   }}
                 >
-                  <div
+                  <form
                     className="h-full w-full max-w-md flex flex-col bg-white shadow-2xl"
                     style={{
                       animation: "slideInRight 0.3s ease-out both",
                       borderLeft: "1px solid #DDD0C4",
                     }}
+                    onSubmit={saveUser}
                   >
                     <div
                       className="px-6 py-5 border-b flex items-center justify-between"
@@ -5637,13 +5755,14 @@ export default function AdminDashboard({
                           className="text-white font-black text-lg"
                           style={{ fontFamily: "Fraunces" }}
                         >
-                          Add New User
+                          {editingUserId ? "Edit User" : "Add New User"}
                         </h2>
                         <p className="text-white/40 text-xs">
                           Provision an ACROSS system account
                         </p>
                       </div>
                       <button
+                        type="button"
                         onClick={() => setUserDrawer(false)}
                         className="text-white/40 hover:text-white text-xl transition-colors"
                       >
@@ -5654,35 +5773,66 @@ export default function AdminDashboard({
                       className="flex-1 overflow-y-auto p-6 space-y-4"
                       style={{ background: "#EDE8DF" }}
                     >
-                      {[
-                        { l: "Full Name", p: "e.g., Rev. Fr. Juan dela Cruz" },
-                        { l: "Email Address", p: "user@caceres.ph" },
-                        { l: "Contact Number", p: "(054) 472-XXXX" },
-                      ].map((f) => (
-                        <div key={f.l}>
-                          <label className="block text-xs font-bold uppercase tracking-wider text-gray-500 mb-1.5">
-                            {f.l}
-                          </label>
-                          <input
-                            type="text"
-                            placeholder={f.p}
-                            className="w-full px-4 py-3 rounded-xl text-sm bg-white"
-                            style={{ border: "1.5px solid #DDD0C4" }}
-                          />
-                        </div>
-                      ))}
+                      <div>
+                        <label className="block text-xs font-bold uppercase tracking-wider text-gray-500 mb-1.5">
+                          Full Name
+                        </label>
+                        <input
+                          type="text"
+                          required
+                          value={userDraft.name}
+                          onChange={(event) =>
+                            setUserDraft((current) => ({
+                              ...current,
+                              name: event.target.value,
+                            }))
+                          }
+                          placeholder="e.g., Rev. Fr. Juan dela Cruz"
+                          className="w-full px-4 py-3 rounded-xl text-sm bg-white"
+                          style={{ border: "1.5px solid #DDD0C4" }}
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-bold uppercase tracking-wider text-gray-500 mb-1.5">
+                          Email Address
+                        </label>
+                        <input
+                          type="email"
+                          required
+                          value={userDraft.email}
+                          onChange={(event) =>
+                            setUserDraft((current) => ({
+                              ...current,
+                              email: event.target.value,
+                            }))
+                          }
+                          placeholder="user@caceres.ph"
+                          className="w-full px-4 py-3 rounded-xl text-sm bg-white"
+                          style={{ border: "1.5px solid #DDD0C4" }}
+                        />
+                      </div>
                       <div>
                         <label className="block text-xs font-bold uppercase tracking-wider text-gray-500 mb-1.5">
                           Role
                         </label>
                         <select
+                          value={userDraft.role}
+                          onChange={(event) => {
+                            const role = USER_ROLES.find(
+                              (item) => item === event.target.value,
+                            )
+                            if (!role) return
+                            setUserDraft((current) => ({
+                              ...current,
+                              role,
+                            }))
+                          }}
                           className="w-full px-4 py-3 rounded-xl text-sm bg-white"
                           style={{ border: "1.5px solid #DDD0C4" }}
                         >
-                          <option>Parish Secretary</option>
-                          <option>Parish Administrator</option>
-                          <option>Archdiocesan Staff</option>
-                          <option>Finance Officer</option>
+                          {USER_ROLES.map((role) => (
+                            <option key={role}>{role}</option>
+                          ))}
                         </select>
                       </div>
                       <div>
@@ -5690,6 +5840,13 @@ export default function AdminDashboard({
                           Assigned Parish
                         </label>
                         <select
+                          value={userDraft.parish}
+                          onChange={(event) =>
+                            setUserDraft((current) => ({
+                              ...current,
+                              parish: event.target.value,
+                            }))
+                          }
                           className="w-full px-4 py-3 rounded-xl text-sm bg-white"
                           style={{ border: "1.5px solid #DDD0C4" }}
                         >
@@ -5710,12 +5867,18 @@ export default function AdminDashboard({
                         ⚠️ A temporary password will be auto-generated and sent
                         to the user's email address.
                       </div>
+                      {userFormError && (
+                        <p role="alert" className="text-sm text-red-700">
+                          {userFormError}
+                        </p>
+                      )}
                     </div>
                     <div
                       className="p-5 border-t flex gap-3 bg-white"
                       style={{ borderColor: "#DDD0C4" }}
                     >
                       <button
+                        type="button"
                         onClick={() => setUserDrawer(false)}
                         className="flex-1 py-2.5 rounded-xl text-sm font-semibold border transition-colors"
                         style={{ borderColor: "#DDD0C4", color: "#6B5647" }}
@@ -5723,19 +5886,16 @@ export default function AdminDashboard({
                         Cancel
                       </button>
                       <button
-                        onClick={() => {
-                          setUserDrawer(false)
-                          pop("Account created and invitation sent. ✓")
-                        }}
+                        type="submit"
                         className="flex-1 py-2.5 rounded-xl text-sm font-black text-white transition-all"
                         style={{
                           background: "linear-gradient(135deg,#7B1C1C,#9B2C2C)",
                         }}
                       >
-                        Create Account
+                        {editingUserId ? "Save Changes" : "Create Account"}
                       </button>
                     </div>
-                  </div>
+                  </form>
                 </div>
               )}
             </div>
